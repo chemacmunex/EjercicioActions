@@ -1,0 +1,39 @@
+name: Search and Summarize with LinkUp API and GPT-4.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topic to search using LinkUp API'
+        required: true
+        default: 'Enter your topic here'
+
+jobs:
+  search-and-summarize:
+    name: Search and Summarize
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Search topic using LinkUp API
+        id: search
+        run: |
+          echo "Searching for topic: ${{ github.event.inputs.topic }}"
+          response=$(curl --request POST \
+            --url "https://api.linkup.so/v1/search" \
+            --header "Authorization: Bearer $LINKUP_API_KEY" \
+            --header "Content-Type: application/json" \
+            --data "{ \"q\": \"${{ github.event.inputs.topic }}\", \"depth\": \"standard\", \"outputType\": \"searchResults\", \"includeImages\": \"false\" }")
+          echo "${response}" > search_results.json
+
+      - name: Summarize results with GPT-4.1
+        id: summarize
+        uses: actions/ai-inference@v1
+        with:
+          model: gpt-4.1
+          input: search_results.json
+          output: summary.txt
+
+      - name: Output summary
+        run: |
+          echo "Summary of search results:"
+          cat summary.txt
